@@ -1,0 +1,42 @@
+{
+  "name": "weightlifting-app",
+  "version": "0.1.0",
+  "description": "Personal offline PWA for weekly Olympic weightlifting workouts",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "validate-content": "tsx scripts/validate-content.ts content/workouts.json",
+    "check": "npm run typecheck && npm test && npm run validate-content"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "idb": "^8.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "ajv": "^8.20.0",
+    "fake-indexeddb": "^6.2.9",
+    "jsdom": "^31.2.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  }
+}

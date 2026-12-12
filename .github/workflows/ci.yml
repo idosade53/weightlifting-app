@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Content check (schema, links, no removed or renamed IDs)
+        run: |
+          BASE_REF="${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}"
+          if git show "$BASE_REF:content/workouts.json" > /tmp/base-workouts.json 2>/dev/null; then
+            npx tsx scripts/validate-content.ts content/workouts.json --base /tmp/base-workouts.json
+          else
+            npx tsx scripts/validate-content.ts content/workouts.json
+          fi
+      - name: Workouts JSON matches the build script
+        run: |
+          python3 content/scripts/build2.py /tmp/built.json > /dev/null
+          if ! cmp -s /tmp/built.json content/workouts.json; then
+            echo "content/workouts.json is out of date: run 'python3 content/scripts/build2.py content/workouts.json' and commit the result."
+            exit 1
+          fi
+      - name: Build
+        run: npm run build
