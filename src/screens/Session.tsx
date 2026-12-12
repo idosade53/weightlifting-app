@@ -11,7 +11,7 @@ import {
   type ActiveSession,
 } from '../logic/active';
 import type { PlannedExercise, PlannedSet } from '../logic/session';
-import { formatPlates } from '../logic/plates';
+import { LOAD_STEP_KG, formatPlates } from '../logic/plates';
 import { liftName } from '../lifts';
 import { RestTimer } from '../components/RestTimer';
 import { useWakeLock } from '../useWakeLock';
@@ -266,15 +266,15 @@ function SetEditor({
   return (
     <div className="editor">
       <div className="row">
-        <button className="btn outline sq" onClick={() => step(-1)} aria-label="1 kg less">
-          −1
+        <button className="btn outline sq" onClick={() => step(-LOAD_STEP_KG)} aria-label={`${LOAD_STEP_KG} kg less`}>
+          −{LOAD_STEP_KG}
         </button>
         <label className="row grow center">
           <input
             className="kg-input"
             type="number"
             inputMode="decimal"
-            step={0.5}
+            step={LOAD_STEP_KG}
             min={0}
             aria-label="Weight in kg"
             value={kg ?? ''}
@@ -283,8 +283,8 @@ function SetEditor({
           />
           <span className="muted">kg</span>
         </label>
-        <button className="btn outline sq" onClick={() => step(1)} aria-label="1 kg more">
-          +1
+        <button className="btn outline sq" onClick={() => step(LOAD_STEP_KG)} aria-label={`${LOAD_STEP_KG} kg more`}>
+          +{LOAD_STEP_KG}
         </button>
       </div>
       <label className="row center">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ContentIndex, bundledContent } from '../content';
-import { formatPlates, platesPerSide } from './plates';
+import { formatPlates, platesPerSide, roundToLoadable } from './plates';
 import { cycleNumber, startForWeek, weekOfCycle, weekStart } from './schedule';
 import { buildSessionPlan, repCount } from './session';
 import { editSet, nextSetId, sessionExercises, setKg, startSession, tapSet, toSessionLog, totals } from './active';
@@ -13,17 +13,27 @@ const cjDay = idx.workouts.get('ow_clean_jerk')!;
 
 describe('plates', () => {
   it('splits a weight into plates per side', () => {
-    expect(platesPerSide(100)).toEqual([25, 15]);
-    expect(platesPerSide(58)).toEqual([15, 2.5, 0.5, 0.5, 0.5]);
-    expect(platesPerSide(72)).toEqual([25, 0.5, 0.5]);
+    expect(platesPerSide(100)).toEqual([20, 20]);
+    expect(platesPerSide(57.5)).toEqual([15, 2.5, 1.25]);
+    expect(platesPerSide(72.5)).toEqual([20, 5, 1.25]);
+    expect(platesPerSide(58)).toBeNull(); // 19 kg a side can't be made with 1.25 kg plates
     expect(platesPerSide(20)).toEqual([]);
-    expect(platesPerSide(105)).toEqual([25, 15, 2.5]);
-    for (let kg = 20; kg <= 250; kg++) expect(platesPerSide(kg), String(kg)).not.toBeNull();
+    expect(platesPerSide(105)).toEqual([20, 20, 2.5]);
+    for (let kg = 20; kg <= 250; kg += 2.5) expect(platesPerSide(kg), String(kg)).not.toBeNull();
     expect(platesPerSide(15)).toBeNull();
   });
   it('formats', () => {
-    expect(formatPlates(61)).toBe('20 + 0.5 per side');
+    expect(formatPlates(62.5)).toBe('20 + 1.25 per side');
     expect(formatPlates(20)).toBe('empty bar');
+  });
+});
+
+describe('rounding', () => {
+  it('rounds to the nearest 2.5 kg', () => {
+    expect(roundToLoadable(57.6)).toBe(57.5);
+    expect(roundToLoadable(72)).toBe(72.5);
+    expect(roundToLoadable(68)).toBe(67.5);
+    expect(roundToLoadable(105)).toBe(105);
   });
 });
 
@@ -53,14 +63,14 @@ describe('session plan', () => {
     expect(plan.blocks.map((b) => b.type)).toEqual(['warmup', 'mobility', 'technique_primer', 'classic_lift', 'strength', 'pull', 'cooldown']);
     const lifts = plan.blocks.flatMap((b) => (b.kind === 'lifts' ? b.exercises : []));
     expect(lifts.map((e) => e.exerciseId)).toEqual(['snatch', 'back_squat', 'snatch_pull']);
-    // snatch 5 x 2 @ 72% of 80 = 57.6 -> 58
+    // snatch 5 x 2 @ 72% of 80 = 57.6 -> 57.5
     expect(lifts[0].sets).toHaveLength(5);
-    expect(lifts[0].sets.every((s) => s.kg === 58 && s.reps === 2)).toBe(true);
+    expect(lifts[0].sets.every((s) => s.kg === 57.5 && s.reps === 2)).toBe(true);
     // back squat 4 x 4 @ 75% of 140 = 105
     expect(lifts[1].sets.map((s) => s.kg)).toEqual([105, 105, 105, 105]);
-    // snatch pull 3 x 3 @ 90% of snatch = 72
-    expect(lifts[2].sets.map((s) => s.kg)).toEqual([72, 72, 72]);
-    expect(plan.challenge).toEqual({ text: 'Make a clean single at 85% of your best snatch (68 kg).', kg: 68, isPrAttempt: false });
+    // snatch pull 3 x 3 @ 90% of snatch = 72 -> 72.5
+    expect(lifts[2].sets.map((s) => s.kg)).toEqual([72.5, 72.5, 72.5]);
+    expect(plan.challenge).toEqual({ text: 'Make a clean single at 85% of your best snatch (67.5 kg).', kg: 67.5, isPrAttempt: false });
     expect(plan.missingMaxes).toEqual([]);
     expect(plan.phase).toBe('base');
   });
@@ -100,7 +110,7 @@ describe('active session', () => {
     let s = startSession(plan, new Date(2026, 11, 12, 10));
     const ex = sessionExercises(s)[0];
     s = tapSet(s, ex, ex.sets[0], 1000);
-    expect(s.results[ex.sets[0].id]).toEqual({ status: 'made', kg: 58, reps: 2 });
+    expect(s.results[ex.sets[0].id]).toEqual({ status: 'made', kg: 57.5, reps: 2 });
     expect(s.rest).toEqual({ endsAt: 1000 + ex.restSec * 1000, total: ex.restSec });
     expect(nextSetId(s)).toBe(ex.sets[1].id);
     s = tapSet(s, ex, ex.sets[0]);
@@ -123,9 +133,9 @@ describe('active session', () => {
     let s = startSession(test);
     const ex = sessionExercises(s)[0];
     expect(setKg(s, ex, ex.sets[1])).toBeNull();
-    s = editSet(s, ex.sets[0], { kg: 84 });
+    s = editSet(s, ex.sets[0], { kg: 85 });
     s = tapSet(s, ex, ex.sets[0]);
-    expect(setKg(s, ex, ex.sets[1])).toBe(71); // 85% of 84 = 71.4
+    expect(setKg(s, ex, ex.sets[1])).toBe(72.5); // 85% of 85 = 72.25
   });
 
   it('adds the bonus block and totals tonnage', () => {
@@ -137,7 +147,7 @@ describe('active session', () => {
     s = tapSet(s, ex, ex.sets[0]);
     s = tapSet(s, ex, ex.sets[1]);
     s = tapSet(s, ex, ex.sets[1]); // missed
-    expect(totals(s)).toMatchObject({ made: 1, missed: 1, tonnage: 58 * 2 });
+    expect(totals(s)).toMatchObject({ made: 1, missed: 1, tonnage: 57.5 * 2 });
   });
 
   it('turns into a log with a snapshot of what was prescribed', () => {
@@ -148,7 +158,7 @@ describe('active session', () => {
     const log = toSessionLog(s, new Date(2026, 11, 12, 11));
     expect(log).toMatchObject({ date: '2026-12-12', programId: 'p_oly_1x_week', workoutId: 'ow_snatch', week: 1, challenge: 'made' });
     expect(log.sets).toEqual([
-      { setId: ex.sets[0].id, exerciseId: 'snatch', prescribedKg: 58, prescribedReps: 2, kg: 58, reps: 2, made: true },
+      { setId: ex.sets[0].id, exerciseId: 'snatch', prescribedKg: 57.5, prescribedReps: 2, kg: 57.5, reps: 2, made: true },
     ]);
     expect(log.snapshot).toBe(plan);
   });

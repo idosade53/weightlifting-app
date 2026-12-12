@@ -3,12 +3,13 @@
 // snapshot saved with the log, so history stays right if the workout changes.
 import { BLOCK_LABELS, setsForWeek, type ContentIndex } from '../content';
 import type { Prescription, SetSpec, Workout } from '../content/types';
+import { roundToLoadable } from './plates';
 
 export type Maxes = Record<string, number>;
 
-/** Weights are rounded to the nearest 1 kg (PRD 5.3). */
+/** Weights are rounded to the nearest weight the gym's plates can make (2.5 kg steps). */
 export function roundKg(kg: number): number {
-  return Math.round(kg);
+  return roundToLoadable(kg);
 }
 
 export interface PlannedSet {

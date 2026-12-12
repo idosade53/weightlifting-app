@@ -57,8 +57,8 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Snatch week · Week 1' })).toBeTruthy();
 
     // one tap logs the prescribed set; rest timer and plates show
-    const first = screen.getAllByRole('button', { name: /^Set 1: 58 kg × 2/ })[0];
-    expect(screen.getByText('Plates: 15 + 2.5 + 0.5 + 0.5 + 0.5 per side')).toBeTruthy();
+    const first = screen.getAllByRole('button', { name: /^Set 1: 57.5 kg × 2/ })[0];
+    expect(screen.getByText('Plates: 15 + 2.5 + 1.25 per side')).toBeTruthy();
     await act(async () => fireEvent.click(first));
     expect(screen.getByRole('timer', { name: 'Rest timer' })).toBeTruthy();
     expect(screen.getByText(/1 of \d+ sets/)).toBeTruthy();
@@ -73,7 +73,7 @@ describe('App', () => {
     const logs = await sessionsSince('2026-12-07');
     expect(logs).toHaveLength(1);
     expect(logs[0]).toMatchObject({ workoutId: 'ow_snatch', week: 1, challenge: 'made' });
-    expect(logs[0].sets[0]).toMatchObject({ exerciseId: 'snatch', kg: 58, reps: 2, made: true });
+    expect(logs[0].sets[0]).toMatchObject({ exerciseId: 'snatch', kg: 57.5, reps: 2, made: true });
     expect(await getSetting('activeSession')).toBeUndefined();
 
     await go('#/');

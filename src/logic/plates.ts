@@ -1,10 +1,16 @@
-/** Plates on a full Olympic set, kg, heaviest first (PRD 5.3: full set, 0.5 kg change plates). */
-export const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5] as const;
+/** Plates at ido's gym, kg, heaviest first (ido, 2026-12-12). */
+export const PLATES = [20, 15, 10, 5, 2.5, 1.25] as const;
 export const BAR_KG = 20;
+/** Smallest jump the bar can make: the lightest plate on each side. */
+export const LOAD_STEP_KG = PLATES[PLATES.length - 1] * 2;
+
+/** Nearest weight that can be loaded on the bar (2.5 kg steps with 1.25 kg plates). */
+export function roundToLoadable(kg: number): number {
+  return Math.round(kg / LOAD_STEP_KG) * LOAD_STEP_KG;
+}
 
 /**
  * Plates for one side of the bar, heaviest first, using the fewest plates.
- * (Greedy fails: 19 kg a side is 15 + 2.5 + 0.5 + 0.5 + 0.5, not 15 + 2.5 + 1.25 + ...)
  * Null when the weight is below the bar or can't be loaded exactly.
  */
 export function platesPerSide(totalKg: number, barKg = BAR_KG): number[] | null {

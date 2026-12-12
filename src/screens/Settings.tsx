@@ -96,7 +96,7 @@ export function Settings() {
 
       <section className="card row between">
         <span>Units</span>
-        <span className="muted">kg · rounded to 1 kg · 20 kg bar</span>
+        <span className="muted">kg · 20 kg bar · plates 20 to 1.25 kg, so 2.5 kg steps</span>
       </section>
       <p className="small muted center">App {__APP_VERSION__}</p>
     </>
