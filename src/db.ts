@@ -20,17 +20,20 @@ export interface MaxHistoryEntry {
 }
 
 export interface LoggedSet {
+  setId: string;
   exerciseId: string;
   prescribedKg: number | null;
   prescribedReps: number | string;
-  kg: number;
-  reps: number;
+  kg: number | null; // null = no load entered (bodyweight, by feel)
+  reps: number | string;
   made: boolean;
 }
 
 export interface SessionLog {
   id: string;
-  date: string; // ISO date the session was done
+  date: string; // YYYY-MM-DD the session was done (local)
+  startedAt: string;
+  finishedAt: string;
   programId: string;
   workoutId: string;
   week: number;
@@ -103,6 +106,23 @@ export async function setMax(lift: string, kg: number, reason: MaxHistoryEntry['
 export async function getMaxes(): Promise<Record<string, number>> {
   const all = await (await openAppDb()).getAll('maxes');
   return Object.fromEntries(all.map((m) => [m.lift, m.kg]));
+}
+
+export async function saveSession(log: SessionLog): Promise<void> {
+  await (await openAppDb()).put('sessions', log);
+}
+
+/** Sessions done on or after a date (YYYY-MM-DD), oldest first. */
+export async function sessionsSince(date: string): Promise<SessionLog[]> {
+  return (await openAppDb()).getAllFromIndex('sessions', 'by_date', IDBKeyRange.lowerBound(date));
+}
+
+export async function getSession(id: string): Promise<SessionLog | undefined> {
+  return (await openAppDb()).get('sessions', id);
+}
+
+export async function deleteSetting(key: string): Promise<void> {
+  await (await openAppDb()).delete('settings', key);
 }
 
 /** Everything the user has entered, for backup (export/import UI comes in stage 4). */
