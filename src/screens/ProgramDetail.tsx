@@ -10,7 +10,7 @@ export function ProgramDetail({ content, program }: { content: ContentIndex; pro
 
   return (
     <>
-      <a className="back" href="#/">
+      <a className="back" href="#/programs">
         ← Programs
       </a>
       <h1>{program.name}</h1>

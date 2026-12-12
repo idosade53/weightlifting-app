@@ -6,8 +6,10 @@ app and the workout database are cached on the phone, and all logged data stays 
 the phone's IndexedDB.
 
 Product spec: the PRD in the project files (`prd/weightlifting-app-prd.md`).
-This is stage 1 (foundations): the app installs, opens in airplane mode and lists the
-programs from the workout database.
+Stage 3 (MVP): enter your maxes, pick a program and week, and run this week's session
+in the gym: warmup and mobility checklists, every set with kg and plates per side,
+one-tap logging, a rest timer, the optional bonus block and the challenge. Sessions are
+saved on the phone with a snapshot of what was prescribed.
 
 ## Install on the phone
 
@@ -40,6 +42,8 @@ npm run build && npm run preview   # production build with the service worker
 | `scripts/validate-content.ts` | Content check run by CI. |
 | `src/content/` | Types, loader, lookups and validator for the content. |
 | `src/db.ts` | User data in IndexedDB (maxes, sessions, settings), with versioned migrations. |
+| `src/logic/` | Pure logic: week of the cycle, session plan (kg, plates), session in progress. |
+| `src/state.tsx` | App state on top of IndexedDB. |
 | `src/screens/` | Screens. |
 
 ## Changing workouts
