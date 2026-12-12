@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/idosade53/weightlifting-app/content/schema/workouts.schema.json",
+  "title": "Weightlifting workout database",
+  "description": "Structure the app relies on. Prose fields (summary, notes, sources...) are free; extra fields are allowed so content can grow without an app change.",
+  "type": "object",
+  "required": ["schema_version", "content_version", "changelog", "meta", "warmup", "mobility_blocks", "technique_primers", "bonus_blocks", "challenges", "programs", "workouts", "exercises"],
+  "properties": {
+    "schema_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "content_version": { "type": "string", "pattern": "^\\d{4}\\.\\d{2}\\.\\d{2}-\\d+$", "description": "YYYY.MM.DD-N, bumped on every content change." },
+    "changelog": { "type": "string", "minLength": 1 },
+    "meta": {
+      "type": "object",
+      "required": ["units", "default_session_minutes"],
+      "properties": {
+        "units": { "const": "kg" },
+        "default_session_minutes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "warmup": {
+      "type": "object",
+      "required": ["general", "cooldown"],
+      "properties": {
+        "general": { "$ref": "#/$defs/itemBlock" },
+        "cooldown": { "$ref": "#/$defs/itemBlock" }
+      }
+    },
+    "mobility_blocks": { "type": "array", "items": { "$ref": "#/$defs/itemBlock" } },
+    "technique_primers": { "type": "array", "items": { "$ref": "#/$defs/itemBlock" } },
+    "bonus_blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "minutes", "items"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "type": "string", "minLength": 1 },
+          "minutes": { "$ref": "#/$defs/minutes" },
+          "retired": { "type": "boolean" },
+          "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/prescription" } }
+        }
+      }
+    },
+    "challenges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "rule"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "type": "string", "minLength": 1 },
+          "rule": { "type": "string" },
+          "retired": { "type": "boolean" }
+        }
+      }
+    },
+    "programs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "days_per_week", "cycle_weeks", "summary", "required_maxes", "workout_ids"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "type": "string", "minLength": 1 },
+          "days_per_week": { "type": "integer", "minimum": 1, "maximum": 7 },
+          "cycle_weeks": { "type": "integer", "minimum": 1 },
+          "summary": { "type": "string" },
+          "required_maxes": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+          "workout_ids": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } },
+          "week_plan": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["week", "workout_id"],
+              "properties": {
+                "week": { "type": "integer", "minimum": 1 },
+                "workout_id": { "$ref": "#/$defs/id" },
+                "phase": { "type": "string" }
+              }
+            }
+          },
+          "retired": { "type": "boolean" }
+        }
+      }
+    },
+    "workouts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "program_id", "day_index", "title", "estimated_minutes", "blocks"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "program_id": { "$ref": "#/$defs/id" },
+          "day_index": { "type": "integer", "minimum": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "estimated_minutes": { "type": "integer", "minimum": 1 },
+          "bonus_options": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+          "challenge": {
+            "type": "object",
+            "required": ["type", "description"],
+            "properties": {
+              "type": { "type": "string" },
+              "exercise_id": { "$ref": "#/$defs/id" },
+              "description": { "type": "string" },
+              "pct": { "type": ["number", "null"] },
+              "pct_by_week": { "type": "object", "patternProperties": { "^\\d+$": { "type": ["number", "null"] } }, "additionalProperties": false }
+            }
+          },
+          "retired": { "type": "boolean" },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["type", "minutes"],
+              "properties": {
+                "type": { "enum": ["warmup", "mobility", "technique_primer", "classic_lift", "strength", "pull", "accessory", "cooldown"] },
+                "minutes": { "$ref": "#/$defs/minutes" },
+                "ref": { "$ref": "#/$defs/id" },
+                "exercises": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/prescription" } }
+              },
+              "oneOf": [{ "required": ["ref"] }, { "required": ["exercises"] }]
+            }
+          }
+        }
+      }
+    },
+    "exercises": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "category"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "type": "string", "minLength": 1 },
+          "category": { "type": "string" },
+          "default_pct_reference": { "$ref": "#/$defs/id" },
+          "retired": { "type": "boolean" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "minutes": { "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "string", "pattern": "^\\d+(-\\d+)?$" }] },
+    "itemBlock": {
+      "type": "object",
+      "required": ["id", "name", "minutes", "items"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "minutes": { "$ref": "#/$defs/minutes" },
+        "retired": { "type": "boolean" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["exercise_id", "dose"],
+            "properties": { "exercise_id": { "$ref": "#/$defs/id" }, "dose": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "setSpec": {
+      "type": "object",
+      "required": ["sets", "reps"],
+      "properties": {
+        "sets": { "type": "integer", "minimum": 1 },
+        "reps": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "string", "minLength": 1 }] },
+        "intensity": {
+          "type": "object",
+          "required": ["type", "value", "of"],
+          "properties": {
+            "type": { "const": "pct_1rm" },
+            "value": { "type": "number", "exclusiveMinimum": 0, "maximum": 1.2 },
+            "of": { "$ref": "#/$defs/id" }
+          },
+          "additionalProperties": false
+        },
+        "target": { "type": "string" },
+        "of_day_max": { "type": "boolean" }
+      }
+    },
+    "setList": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/setSpec" } },
+    "prescription": {
+      "type": "object",
+      "required": ["exercise_id"],
+      "properties": {
+        "exercise_id": { "$ref": "#/$defs/id" },
+        "rest_sec": { "type": "integer", "minimum": 0 },
+        "sets": { "$ref": "#/$defs/setList" },
+        "by_week": { "type": "object", "minProperties": 1, "patternProperties": { "^\\d+$": { "$ref": "#/$defs/setList" } }, "additionalProperties": false },
+        "notes": { "type": "string" }
+      },
+      "oneOf": [{ "required": ["sets"] }, { "required": ["by_week"] }]
+    }
+  }
+}
